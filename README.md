@@ -1,7 +1,6 @@
 # 📚 BookCycle
-
 <p align="center">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=700&size=42&duration=2500&pause=900&color=A78BFA&center=true&vCenter=true&width=650&height=90&lines=Welcome+to+BookCycle;Discover+%7C+Share+%7C+Exchange;Give+Every+Book+a+New+Life" alt="Animated BookCycle title" />
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=700&size=38&duration=2500&pause=900&color=A78BFA&center=true&vCenter=true&width=850&height=100&lines=Welcome+to+BookCycle;Discover+%7C+Share+%7C+Exchange;Give+Every+Book+a+New+Life" alt="Animated BookCycle title" />
 </p>
 
 <p align="center">
