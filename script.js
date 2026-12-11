@@ -12,41 +12,103 @@ document.addEventListener("DOMContentLoaded", () => {
     const toast = $("#toast");
 
     const API_URL = "https://bookcycle-backend-9d12.onrender.com/api/books";
+    const BOOKS_CACHE_KEY = "bookcycle_books_cache_v1";
 
     let books = [];
     let toastTimer;
 
     async function apiRequest(url, options = {}) {
+        const headers = {
+            Accept: "application/json",
+            ...options.headers
+        };
+
+        if (options.body) {
+            headers["Content-Type"] = "application/json";
+        }
+
         const response = await fetch(url, {
             ...options,
-            headers: {
-                "Content-Type": "application/json",
-                ...options.headers
-            }
+            headers
         });
 
-        const data = await response.json();
+        const responseText = await response.text();
+
+        let data;
+
+        try {
+            data = responseText ? JSON.parse(responseText) : {};
+        } catch {
+            throw new Error("Server returned an invalid response. Please try again.");
+        }
 
         if (!response.ok) {
-            throw new Error(data.message || "Something went wrong.");
+            throw new Error(data.message || `Request failed (${response.status}).`);
         }
 
         return data;
     }
 
+    function normalizeBooks(data) {
+        return data.map(book => ({
+            ...book,
+            id: book._id || book.id,
+            status: book.status === "Available" ? "Available" : "Taken"
+        }));
+    }
+
+    function saveBooksCache(data) {
+        try {
+            localStorage.setItem(
+                BOOKS_CACHE_KEY,
+                JSON.stringify(data)
+            );
+        } catch (error) {
+            console.warn("Unable to save books cache:", error);
+        }
+    }
+
+    function updateBooks(data) {
+        if (!Array.isArray(data)) {
+            throw new Error("Invalid books response.");
+        }
+
+        books = normalizeBooks(data);
+        saveBooksCache(data);
+        renderBooks();
+    }
+
     async function loadBooks() {
+        let hasCachedBooks = false;
+
+        try {
+            const cachedData = localStorage.getItem(BOOKS_CACHE_KEY);
+
+            if (cachedData) {
+                const parsedData = JSON.parse(cachedData);
+
+                if (Array.isArray(parsedData)) {
+                    books = normalizeBooks(parsedData);
+                    renderBooks();
+                    hasCachedBooks = true;
+                }
+            }
+        } catch (error) {
+            localStorage.removeItem(BOOKS_CACHE_KEY);
+        }
+
         try {
             const data = await apiRequest(API_URL);
+            updateBooks(data);
 
-            books = data.map(book => ({
-                ...book,
-                id: book._id,
-                status: book.status === "Available" ? "Available" : "Taken"
-            }));
-
-            renderBooks();
         } catch (error) {
-            showToast("Unable to load books: " + error.message);
+            console.error("Book loading failed:", error);
+
+            if (hasCachedBooks) {
+                showToast("Showing saved books. Unable to refresh right now.");
+            } else {
+                showToast("Unable to load books: " + error.message);
+            }
         }
     }
 
@@ -192,24 +254,23 @@ document.addEventListener("DOMContentLoaded", () => {
                             ${available ? "Available" : "Not Available"}
                         </p>
 
-                    <p<div class="owner-contact">
-    <a
-        class="contact-button phone-button"
-        href="tel:${escapeHTML(book.contactNumber)}">
-        📞 Contact Number
-    </a>
+                        <div class="owner-contact">
+                            <a
+                                class="contact-button phone-button"
+                                href="tel:${escapeHTML(book.contactNumber)}">
+                                📞 Contact Number
+                            </a>
 
-    <a
-        class="contact-button email-button"
-        href="https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(book.email || "")}"
-        target="_blank"
-        rel="noopener noreferrer">
-        ✉️ Email Owner
-    </a>
-</div>
+                            <a
+                                class="contact-button email-button"
+                                href="https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(book.email || "")}"
+                                target="_blank"
+                                rel="noopener noreferrer">
+                                ✉️ Email Owner
+                            </a>
+                        </div>
+
                         <div class="book-actions">
-                            
-
                             <button
                                 type="button"
                                 class="btn btn-outline"
@@ -313,6 +374,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     block: "start"
                 });
             }
+
         } catch (error) {
             errorMessage.textContent = error.message;
         }
@@ -375,6 +437,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 await loadBooks();
                 showToast("Book marked as not available.");
+
             } catch (error) {
                 button.disabled = false;
                 showToast(error.message);
@@ -382,10 +445,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
             return;
         }
-
-         
-
-           
     });
 
     loadBooks();
