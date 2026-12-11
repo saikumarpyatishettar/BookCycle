@@ -110,6 +110,8 @@ const bookSchema = new mongoose.Schema({
     timestamps: true
 });
 
+bookSchema.index({ createdAt: -1 });
+
 const Book = mongoose.model("Book", bookSchema);
 
 app.get("/", (req, res) => {
@@ -120,7 +122,9 @@ app.get("/", (req, res) => {
 
 app.get("/api/books", async (req, res) => {
     try {
-        const books = await Book.find().sort({ createdAt: -1 });
+        const books = await Book.find()
+            .sort({ createdAt: -1 })
+            .lean();
 
         res.json(books);
     } catch (error) {
